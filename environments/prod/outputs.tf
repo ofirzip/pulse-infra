@@ -37,3 +37,8 @@ output "service_account_email" {
   description = "Pulse runner service account email"
   value       = module.iam.service_account_email
 }
+
+output "cloud_function_url" {
+  description = "HTTPS trigger URL for the daily aggregation Cloud Function"
+  value       = google_cloudfunctions_function.daily_aggregation.https_trigger_url
+}

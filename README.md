@@ -27,6 +27,19 @@ modules/
 bootstrap/           ← one-time state bucket creation
 ```
 
+## VAST Observations demo — intentional misconfigurations
+
+This repo doubles as a live demo of VAST's **Observation** catalog at the **Build/Deploy** lifecycle stage (the *Code* stage is covered by `pulse-demo`). It deliberately provisions realistic misconfigurations so VAST's IaC/permission scanners have something to flag:
+
+| Misconfiguration | Where | Seeded Observation(s) | Fires today? |
+|---|---|---|---|
+| `pulse-runner` SA granted `roles/owner` (far beyond pipeline needs) | `modules/iam/main.tf` | `blast.unused_permissions`, `blast.broad_service_grant` (active); `blast.admin_grant` (roadmap) | ✅ drift/broad-grant |
+| Reports bucket world-readable (`allUsers` → objectViewer) | `modules/storage/main.tf` | `sensitivity.public_data_store`, `exposure.public_workload` | roadmap |
+| Cloud Function publicly invokable (`allUsers` → invoker) | `environments/prod/main.tf` | `exposure.public_workload`, `exploitability.unauthenticated_endpoint` | roadmap |
+| No CMEK on GCS/BigQuery (Google-managed keys only) | `modules/storage`, `modules/bigquery` | `sensitivity.unencrypted_data` | roadmap |
+
+The `blast` drift story is cross-repo: `pulse-runner`'s broad grant here is measured against the *narrow* GCP permission usage in `pulse-demo`'s code. `terraform apply` is **not** required — VAST scans the IaC statically; keep the config `terraform validate`-clean.
+
 ## Prerequisites
 
 1. GCP project `pulse-analytics-prod-498809` with billing enabled

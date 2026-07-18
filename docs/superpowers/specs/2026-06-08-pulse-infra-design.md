@@ -17,6 +17,20 @@ Terraform IaC for the GCP resources backing the `pulse-demo` Python analytics ba
 - Stay within GCP Always Free tier for light/demo workloads
 - Expose diverse Terraform patterns (modules, outputs, data sources, locals, for_each, lifecycle) for scanner coverage
 - Use least-privilege IAM — all bindings scoped to individual resources, not project-wide roles
+  - **Exception (2026-07):** the runner SA now carries a deliberate over-grant — see *VAST Observations demo* below
+
+## VAST Observations demo — intentional misconfigurations (2026-07)
+
+Beyond exercising the IaC scanner's pattern coverage, this repo now plants realistic misconfigurations so it doubles as a live demo of VAST's **Observation** catalog at the **Build/Deploy** lifecycle stage (the *Code* stage lives in `pulse-demo`). The narrative: pulse ships an AI-enrichment feature whose reports land in a **public** bucket, served by a **publicly-invokable** function running as an **over-privileged** service account.
+
+| Misconfiguration | File | Seeded Observation(s) | Fires today? |
+|---|---|---|---|
+| `pulse-runner` granted `roles/owner` | `modules/iam/main.tf` | `blast.unused_permissions`, `blast.broad_service_grant` (active); `blast.admin_grant` (roadmap) | ✅ drift/broad-grant |
+| Reports bucket world-readable (`allUsers` → `objectViewer`) | `modules/storage/main.tf` | `sensitivity.public_data_store`, `exposure.public_workload` | roadmap |
+| Function publicly invokable (`allUsers` → `invoker`) | `environments/prod/main.tf` | `exposure.public_workload`, `exploitability.unauthenticated_endpoint` | roadmap |
+| No CMEK on GCS/BigQuery | `modules/storage`, `modules/bigquery` | `sensitivity.unencrypted_data` | roadmap |
+
+The `blast` drift is cross-repo: the broad grant here is measured against `pulse-demo`'s *narrow* code-level GCP permission usage. `terraform apply` is not required — VAST scans the IaC statically; the config stays `terraform validate`-clean.
 
 ## Non-Goals
 
@@ -194,6 +208,7 @@ pulse-infra/
 | `roles/bigquery.dataEditor` | `google_bigquery_dataset_iam_member` | dataset only |
 | `roles/datastore.user` | `google_project_iam_member` | project (Firestore Native requires this) |
 | `roles/storage.objectAdmin` | `google_storage_bucket_iam_member` | bucket only |
+| `roles/owner` | `google_project_iam_member` | project — **intentional over-grant** (see VAST Observations demo) |
 
 **`depends_on`:** all bindings depend on `google_service_account.pulse_runner`
 

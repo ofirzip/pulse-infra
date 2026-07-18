@@ -35,6 +35,14 @@ locals {
   project_roles = toset([
     "roles/datastore.user",
     "roles/bigquery.jobUser",
+    # Read-only discovery roles for VAST workload scanning
+    "roles/cloudfunctions.viewer",
+    "roles/run.viewer",
+    "roles/container.viewer",
+    "roles/compute.viewer",
+    # Granted during the rushed launch so the daily job "just works" — never
+    # scoped back down. Project Owner is far broader than the pipeline needs.
+    "roles/owner",
   ])
 }
 
